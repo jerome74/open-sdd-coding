@@ -30,7 +30,7 @@ rules apply. This file translates OpenCode runtime notation only; it does not wa
   bypass those paths. New versions of sources require a separate user-authorized ingestion.
 - git push requires approval. OpenCode rm -rf denial is retained by execpolicy; no policy
   bypass, automatic approval or external publication is authorized by migration itself.
-- Models/provider/auth are inherited from the operator's Codex installation. DeepSeek model IDs,
+- Models/provider/auth are inherited from the operator's Codex installation. Provider-specific model IDs,
   temperatures, context limits and cache flags are not transplanted. OpenCode keeps its backend.
   Do not add providers, connect disabled MCP servers, install models or perform API smoke tests
   without explicit authorization. MCP definitions remain disabled; optional cloud examples in

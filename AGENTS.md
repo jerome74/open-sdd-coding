@@ -1,10 +1,10 @@
-# AGENTS.md — OpenCode SDD Framework (DeepSeek)
+# AGENTS.md — OpenCode SDD Framework
 
 Minimal process core, loaded on every request: read everything else only when needed.
 **SDD Constitution** — `docs/specs/constitution.md`: mission, non-negotiable principles, tech stack, `## Roadmap`. Not auto-loaded: read it before any SDD work or when in doubt about *what* to build (it wins). Missing → roadmap not initialized: `/init-new-project`.
 
 ## 0. Sources
-- **Capability Registry** `docs/sdd/capability-registry.md` — assets per role + model matrix; `/SDD-implement` Phase 0 fallback (path unresolved in this repo: generated fallback `.codex/capability-registry.md`).
+- **Capability Registry** `docs/sdd/capability-registry.md` — assets per role + model inheritance policy; `/SDD-implement` Phase 0 fallback (path unresolved in this repo: generated fallback `.codex/capability-registry.md`).
 - **Config** — `opencode.json` (provider, model, permissions), `knowledge-config.json` (knowledge pipeline paths and levers: never hard-coded).
 - **Knowledge base** — before answering about project content run `python3 scripts/cag_context.py "<q>"` and **cite the notes**; no result → say so, never invent; never read `raw/` as an answer source (FR-011, BR-1).
 

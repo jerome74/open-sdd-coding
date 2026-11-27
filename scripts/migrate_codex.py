@@ -82,9 +82,7 @@ def convert(body: str) -> str:
     body = body.replace('via Task', 'via native Codex subagent tools')
     body = body.replace('Task-tool call', 'Native Codex subagent call').replace('Task tool', 'native Codex subagent tools')
     body = body.replace('(`skill(', '(`read the skill file (')
-    body = body.replace('deepseek/deepseek-flash', 'the operator-selected Codex model')
     body = body.replace('from `/models`', 'from the operator’s Codex model selector')
-    body = body.replace('a DeepSeek model', 'an available Codex model')
     body = body.replace('opencode.json` (config)', '.codex/config.toml` (config)')
     body = body.replace('`opencode.json` (config)', '`.codex/config.toml` (config)')
     body = body.replace('Tooling grants only read/search, so authoring is impossible by construction.', 'The role permits only read/search; use a read-only parent or isolated adapter for runtime enforcement.')
@@ -125,7 +123,7 @@ rules apply. This file translates OpenCode runtime notation only; it does not wa
   bypass those paths. New versions of sources require a separate user-authorized ingestion.
 - git push requires approval. OpenCode rm -rf denial is retained by execpolicy; no policy
   bypass, automatic approval or external publication is authorized by migration itself.
-- Models/provider/auth are inherited from the operator's Codex installation. DeepSeek model IDs,
+- Models/provider/auth are inherited from the operator's Codex installation. Provider-specific model IDs,
   temperatures, context limits and cache flags are not transplanted. OpenCode keeps its backend.
   Do not add providers, connect disabled MCP servers, install models or perform API smoke tests
   without explicit authorization. MCP definitions remain disabled; optional cloud examples in
@@ -338,7 +336,7 @@ stop; do not delete anything inside an immutable root. Root AGENTS.md forbids su
                 '| Kind | Name | Native artifact | Source | Declared purpose |', '|---|---|---|---|---|']
     for row in rows:
         registry.append(f"| {row['kind']} | {row['name']} | `{row['target']}` | `{row['source']}` | {row['description'].replace('|', '/')} |")
-    registry += ['', 'Models inherit the operator-selected Codex session. DeepSeek and temperatures are not mapped.',
+    registry += ['', 'Models inherit the operator-selected Codex session. Provider-specific models and temperatures are not mapped.',
                  'Read-only roles require read-only parents or the isolated session adapter. Role TOML does not create a sandbox.',
                  'Workflow entrypoints carry metadata.workflow-entrypoint=true and never bind as artifact producers.',
                  'Skill wiki-semantic-search uses a YAML adapter. GraphRAG documentation links are absent upstream; report the gap.',

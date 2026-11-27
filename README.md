@@ -1,7 +1,7 @@
-# OpenCode SDD Framework (DeepSeek)
+# OpenCode SDD Framework
 
 A **Specification-Driven Development (SDD)** framework for [OpenCode](https://opencode.ai), with
-**DeepSeek** as the model provider. It is the OpenCode counterpart of a Claude-Code-native repository:
+operator-selected providers and models. It is the OpenCode counterpart of a Claude-Code-native repository:
 the same roles and the same SDD pipeline flow, re-expressed with the OpenCode primitives
 (`.opencode/agents/`, `.opencode/commands/`, `.opencode/skills/`, the `skill` tool, delegation via
 Task).
@@ -28,27 +28,17 @@ OpenCode. Until the constitution has been generated, the roadmap **is not initia
 ## 2. Prerequisites
 
 - [`opencode`](https://opencode.ai) installed and on the PATH.
-- A [DeepSeek](https://platform.deepseek.com/) account with an API key.
+- Access to an operator-selected provider/model supported by OpenCode.
 
-## 3. DeepSeek setup (the key is never committed)
+## 3. Provider authentication and model selection
 
-Two ways, pick one:
+Configure your preferred provider through OpenCode, then select a model using `/models`.
+Use `opencode auth login` when supported by the chosen provider, or its documented credential setup.
+Never commit credentials; local `.env` files are ignored.
 
-```bash
-# A) environment variable
-export DEEPSEEK_API_KEY="your-key"
-opencode
-
-# B) OpenCode login (saved to ~/.local/share/opencode/auth.json, outside the repo)
-opencode auth login   # pick DeepSeek, paste the key
-```
-
-- The key lives **only** in the environment or in `~/.local/share/opencode/auth.json`. **Never** in a
-  repository file.
-- `.env.example` is only a reminder of the variable name. If you create a `.env`, it is already in
-  `.gitignore`.
-- `opencode.json` declares the provider (`deepseek`, `baseURL` `https://api.deepseek.com/v1`) and the
-  default model, with no secret field.
+The project does not declare a provider or default conversational model in `opencode.json`.
+Commands and agents omit model overrides and inherit the active runtime selection. Global user
+configuration can still provide defaults; change those through your own OpenCode setup.
 
 ## 4. The 5-command flow
 
@@ -83,17 +73,14 @@ outside a command and routes them here.
 
 ## 5. Models
 
-| Role | Model |
-|---|---|
-| **All roles** — default, primary agent, commands, every subagent | `deepseek/deepseek-flash` |
+Choose the conversational model inside OpenCode. No project command or agent pins a provider or
+model. Changing the session model requires no repository edits. Reopen OpenCode after changing
+agent or command definitions so previously loaded overrides are not retained.
 
-A single model, set in `opencode.json` (`"model"`) and repeated in the frontmatter of every file under
-`.opencode/agents/` and of the `spec-brainstorm` command. `/models` lists the DeepSeek models available
-on your account.
-
-**Fallback.** `deepseek-flash` is the ID supplied by the operator. If it is unavailable on your
-account, replace it with a DeepSeek model listed by `/models`: the default in `opencode.json` plus a
-frontmatter edit for every agent and for `spec-brainstorm`.
+The knowledge pipeline has separate configurable dependencies: the Graphify extraction backend
+must be selected explicitly in `knowledge-config.json`, and the embedding model must match the
+semantic index. Neither setting selects the OpenCode conversational model. Rebuild the index when
+changing its embedding model.
 
 ## 6. What is NOT carried over from the reference repository
 
@@ -176,7 +163,7 @@ considered complete.
 | V-06 | `AGENTS.md` complete | presence of the 7 sections (What this project is, Conductor, discovery-by-role, roadmap-as-truth, `raw/` immutability, Language, Capability Registry) | all present |
 | V-07 | Capability Registry aligned | the registry in `AGENTS.md` lists 6 agents + 5 commands + 1 skill by role | counts and roles correct |
 | V-08 | Templates byte-identical | `diff` of `docs/templates/template.spec.md` and `template.constitution.md` vs the reference repository | identical |
-| V-09 | `opencode.json` conformant | presence of `provider.deepseek`, default `model`, `permission.edit` deny `raw/**`, `instructions` | all fields present |
+| V-09 | Model-independent configuration | inspect `opencode.json` and command/agent frontmatter | no provider/model override; source protection and instructions retained |
 | V-10 | Directory skeleton | existence of `docs/{input,specs,plan,templates}`, `.opencode/{agents,commands,skills}` | all present |
 | V-11 | No `CLAUDE.md` | search for a `CLAUDE.md` file | absent |
 | V-12 | `sdd-guardrail` skill present and aligned | existence of `.opencode/skills/sdd-guardrail/SKILL.md`; sections Scope / The guardrail / 4-field template / skeleton / Append-Only / Error-to-Spec | conformant |
@@ -185,8 +172,8 @@ considered complete.
 
 | ID | Check | Method | Passes if |
 |---|---|---|---|
-| S-01 | The project starts | `DEEPSEEK_API_KEY` exported, `opencode` in the root | starts without config errors |
-| S-02 | DeepSeek resolved | `/models` | the list includes `deepseek/deepseek-flash` (or the chosen replacement model) |
+| S-01 | The project starts | configure chosen provider, run `opencode` in the root | starts without config errors |
+| S-02 | Selected model retained | select an available model with `/models`, invoke a command and agent | no project override replaces the selection |
 | S-03 | The 5 commands are visible | command list in the TUI | `gather-requirements`, `spec-brainstorm`, `init-new-project`, `SDD-implement`, `micro-spec` appear |
 | S-04 | Skills are visible | description of the `skill` tool | includes `sdd-guardrail` |
 | S-05 (optional, consumes quota) | Minimal flow | `/gather-requirements` with a test idea → `/spec-brainstorm` | files are created under `docs/input/` and `docs/specs/` |
@@ -202,12 +189,10 @@ the fallback is documented.
 
 | # | Open question | Adopted default | Fallback |
 |---|---|---|---|
-| 1 | Is `deepseek/deepseek-flash` a valid model ID on your account? | single model for all roles, asserted by the operator | confirm with `/models`; if absent, replace it with a listed DeepSeek model (default in `opencode.json` + frontmatter of every agent and of `spec-brainstorm`) |
 | 2 | Does `permission.edit` support per-path globs (`raw/**` deny)? | the shape `{ "raw/**": "deny", "*": "allow" }` in `opencode.json` | any equivalent shape that makes `raw/**` non-writable |
 | 3 | Can `micro-spec-author` restrict `edit` to `docs/specs/patch-*.spec.md` + `constitution.md`? | constraint declared in the frontmatter | textual constraint only, in the agent body (as in the reference repository) |
 | 4 | Does the runtime expose asset frontmatter to `/SDD-implement` Phase 0? | direct scan of `.opencode/**` | the **Capability Registry** section in `AGENTS.md` (by role) |
 | 5 | Is `argument-hint` a valid field in command frontmatter? | kept (harmless if ignored) | only `description` remains |
-| 6 | Does OpenCode read `DEEPSEEK_API_KEY` automatically for the `deepseek` provider? | no interpolation in `opencode.json` (only `baseURL`) | add `provider.deepseek.options.apiKey: "{env:DEEPSEEK_API_KEY}"` — never the literal value |
 | 7 | Does the `skill` tool inject the whole `SKILL.md` body? | body written as self-contained declarative rules | none needed |
 | 8 | Is `AGENTS.md` reloaded during the session after `/init-new-project`? | assumed yes | restart the OpenCode session |
 
