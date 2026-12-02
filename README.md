@@ -1,16 +1,43 @@
-# OpenCode SDD Framework
+<h1 align="center">🚀 QUICKSTART</h1>
+
+<p align="center"><b>OpenCode SDD Framework</b><br>
+From source documents to validated deliverables — guided by slash commands in OpenCode.</p>
+
+<p align="center">
+  <b>Git + OpenCode:</b> required &nbsp;·&nbsp;
+  <b>OpenWiki:</b> required only for wiki-backed evidence
+</p>
+
+<p align="center">
+  <a href="#prerequisites"><b>Prerequisites</b></a> &nbsp;·&nbsp;
+  <a href="#track-a--prepare-openwiki"><b>OpenWiki</b></a> &nbsp;·&nbsp;
+  <a href="#track-b--run-the-sdd-workflow"><b>SDD workflow</b></a> &nbsp;·&nbsp;
+  <a href="#final-checklist"><b>Final checklist</b></a> &nbsp;·&nbsp;
+  <a href="#troubleshooting"><b>Troubleshooting</b></a>
+</p>
+
+---
 
 A **Specification-Driven Development (SDD)** framework for [OpenCode](https://opencode.ai), with
 operator-selected providers and models. It is the OpenCode counterpart of a Claude-Code-native repository:
 the same roles and the same SDD pipeline flow, re-expressed with the OpenCode primitives
-(`.opencode/agents/`, `.opencode/commands/`, `.opencode/skills/`, the `skill` tool, delegation via
-Task).
+(`.opencode/agents/`, `.opencode/commands/`, `.opencode/skills/`, and native subagent delegation).
 
-## 1. What it is
+## About this guide
 
 This is not an application codebase: the framework contains OpenCode **commands**, **subagents** and
 **skills**, plus supporting Python scripts, with stdlib tests for GraphRAG retrieval and traceability.
 These components drive a pipeline:
+
+| Track | Start with | Finish with |
+|---|---|---|
+| **A. Prepare project evidence (optional)** | Sources you want OpenWiki to document | An OpenWiki wiki that OpenCode can consult through MCP |
+| **B. Deliver a feature with SDD** | A product idea or an existing Markdown requirements document | Approved specs, an implementation plan, and validated deliverables |
+
+> [!TIP]
+> Install the core tools once. If your project needs wiki evidence, prepare the wiki before the
+> relevant interview or design step. Then follow the SDD walkthrough and check the output of each
+> command before moving on.
 
 ```
 docs/input/*.md            (functional requirement)
@@ -25,31 +52,338 @@ above all — the `## Roadmap`, the single source of truth on progress. The proc
 discovery by role, immutability, language) live in [`AGENTS.md`](AGENTS.md), loaded automatically by
 OpenCode. Until the constitution has been generated, the roadmap **is not initialized**.
 
-## 2. Prerequisites
+## Prerequisites
 
-- [`opencode`](https://opencode.ai) installed and on the PATH.
-- Access to an operator-selected provider/model supported by OpenCode.
+| When you need it | What to install or configure |
+|---|---|
+| Core SDD workflow | Git, the [OpenCode CLI](https://opencode.ai/docs/), and access to a model supported by OpenCode. |
+| Wiki-backed evidence | [OpenWiki](https://github.com/langchain-ai/openwiki#readme) on the `PATH`. OpenWiki's npm installation requires Node.js 22.22.0 or later. A wiki must also exist for this Git repository. |
+| Optional tooling | Python 3 for standalone diagnostics; RTK for optional shell output reduction. Neither is required to consult OpenWiki. |
 
-## 3. Provider authentication and model selection
+### 1. Install the tools for your platform
 
-Configure your preferred provider through OpenCode, then select a model using `/models`.
-Use `opencode auth login` when supported by the chosen provider, or its documented credential setup.
-Never commit credentials; local `.env` files are ignored.
+Start with Git and OpenCode. You can run the requirements interview and plan work without a wiki
+when those steps do not need wiki evidence. OpenWiki is an additional tool for projects that want
+to ground decisions in existing material.
+
+#### macOS — Terminal
+
+If you already use Homebrew, install Git and the OpenCode V2 CLI:
+
+```sh
+brew install git
+brew install anomalyco/tap/opencode-v2
+git --version
+opencode --version
+```
+
+If you do not use Homebrew, use the [Git installer](https://git-scm.com/downloads/mac) and the
+standalone macOS CLI from the [OpenCode installation page](https://opencode.ai/docs/#cli).
+
+**For wiki-backed evidence:** install [Node.js](https://nodejs.org/en/download) 22.22.0 or later
+with npm, then open a Terminal window and run:
+
+```sh
+node --version
+npm --version
+npm install -g openwiki
+command -v openwiki
+```
+
+#### Windows — PowerShell
+
+1. Install [Git for Windows](https://git-scm.com/downloads/win).
+2. Download the standalone **Windows CLI ZIP** for your architecture (x64 or ARM64) from the
+   [OpenCode installation page](https://opencode.ai/docs/#cli). Extract it and add the folder
+   containing `opencode.exe` to your user `Path`.
+3. Open a new PowerShell window and verify both tools:
+
+```powershell
+git --version
+opencode --version
+```
+
+**For wiki-backed evidence:** install [Node.js](https://nodejs.org/en/download) 22.22.0 or later
+with npm. In a new PowerShell window, use `npm.cmd` to invoke npm's Windows launcher:
+
+```powershell
+node --version
+npm.cmd --version
+npm.cmd install -g openwiki
+Get-Command openwiki.cmd
+```
+
+If PowerShell cannot locate `openwiki.cmd`, run `npm.cmd prefix -g`, confirm that the npm global
+launcher directory is on your user `Path`, and open a new PowerShell window.
+
+#### Linux — Terminal
+
+Install Git with your distribution's package manager. For example, on Debian or Ubuntu:
+
+```sh
+sudo apt update
+sudo apt install git
+```
+
+Download the standalone **Linux CLI archive** for your architecture and system library
+(glibc or musl) from the [OpenCode installation page](https://opencode.ai/docs/#cli). Extract
+it, put the `opencode` executable in a directory on your `PATH`, and verify both tools:
+
+```sh
+git --version
+opencode --version
+```
+
+**For wiki-backed evidence:** install [Node.js](https://nodejs.org/en/download) 22.22.0 or later
+with npm, then run:
+
+```sh
+node --version
+npm --version
+npm install -g openwiki
+command -v openwiki
+```
+
+### 2. Verify the installation
+
+On all three platforms, both core version commands should succeed. If you installed OpenWiki,
+its launcher should resolve in your terminal. Once in the intended Git project, run
+`opencode mcp list` to check the project connection; [Track A](#track-a--prepare-openwiki)
+explains wiki creation and the difference between an installed tool and a ready wiki.
+
+### 3. Start and configure OpenCode
+
+From the Git root of your checkout, start OpenCode. In this framework checkout, you can inspect
+the commands and configuration, but its roadmap tracks maintenance of the framework itself.
+
+```sh
+git rev-parse --show-toplevel
+opencode --version
+opencode
+```
+
+Enter slash commands in the **OpenCode prompt**, not the shell: use `/connect` if your provider
+requires a connection and `/models` to select the session model. For a custom or local provider,
+follow the [OpenCode provider guide](https://opencode.ai/docs/providers). Never put credentials in
+tracked files.
 
 The project does not declare a provider or default conversational model in `opencode.json`.
 Commands and agents omit model overrides and inherit the active runtime selection. Global user
 configuration can still provide defaults; change those through your own OpenCode setup.
+Use [`opencode.json`](opencode.json) for project settings such as the OpenWiki MCP registration and
+tool permissions. The registration is already included: no duplicate MCP entry is needed for the
+default setup.
 
-## 4. The 5-command flow
+**Check:** OpenCode opens in the intended repository and the selected model responds. If you need
+wiki-backed evidence, follow [Track A](#track-a--prepare-openwiki) before starting Track B.
 
-```mermaid
-flowchart LR
-  A["/gather-requirements"] --> B["/spec-brainstorm &lt;file&gt;"]
-  B --> C["/init-new-project &lt;root&gt;"]
-  C --> D["/SDD-implement &lt;spec|N|-all&gt;"]
-  D --> E["/micro-spec &lt;description&gt;"]
-  E --> D
+#### Where to make changes
+
+| I want to… | Where to do it | What to expect |
+|---|---|---|
+| Verify an installed executable | Use the version and launcher checks in your platform's setup above | A version or path, without starting an SDD workflow. |
+| Connect a provider or change the session model | OpenCode prompt: `/connect` when needed, then `/models` | A working model for the session. No repository edit is needed to change models. |
+| Inspect the project's MCP registration or tool permissions | Open the project's `opencode.json` | Settings that apply to the project. Preserve unrelated settings; keep credentials out of tracked files. |
+| Create requirements, specs, or deliverables | OpenCode prompt: run the SDD commands in Track B | The agent proposes work and waits at the workflow's approval points. |
+
+If Git reports a different top-level directory from the one you expected, stop and open the
+intended checkout. That directory determines which project settings OpenCode loads and which
+repository the wiki lookup targets.
+
+---
+
+## Track A — Prepare OpenWiki
+
+### Step A1 — Create or refresh the wiki
+
+Start with sources the project is authorized to use. For example, a booking project might have
+an existing cancellation policy. Keep the original in its approved source location; if it is in
+`raw/`, add a new version as a separate file rather than overwriting it. Do not treat
+`docs/input/functional-requirements.md` as a substitute for the original policy.
+
+Make the sources available to OpenWiki as the operator. From the
+repository's Git root, run `openwiki --init` in the shell for the initial build or `openwiki --update`
+for a refresh. These are OpenWiki lifecycle operations, not SDD commands. Use an update rather than
+reinitializing an existing wiki.
+
+| When | Run in the terminal | Check before continuing |
+|---|---|---|
+| First build | `openwiki --init` | The run completes and produces pages under `openwiki/` in the intended repository. |
+| Sources have changed | `openwiki --update` | The update completes; verify any evidence you plan to cite against the current sources. |
+| Before an evidence-dependent SDD step | `opencode mcp list` | The `openwiki` server is connected. |
+
+> [!IMPORTANT]
+> A wiki build and an MCP connection are separate. A successful build creates documentation for
+> the repository; a connected MCP server gives OpenCode access to the lookup tools. Neither step
+> approves a requirement or starts implementation. Do not assume that OpenCode's session model
+> also configures the standalone OpenWiki CLI; follow OpenWiki's setup instructions for the
+> lifecycle method you use.
+
+### Step A2 — Check the MCP connection
+
+The project already registers OpenWiki in `opencode.json`
+under `mcp.servers`. This is the relevant excerpt, not a second entry to add:
+
+```json
+{
+  "mcp": {
+    "servers": {
+      "openwiki": {
+        "type": "local",
+        "command": ["openwiki", "mcp", "--host", "opencode"],
+        "cwd": "."
+      }
+    }
+  }
+}
 ```
+
+| Setting | Why it is there |
+|---|---|
+| `mcp.servers.openwiki` | Registers the server OpenCode exposes for project evidence. |
+| `type: "local"` | OpenCode launches a local process instead of connecting to a remote MCP URL. |
+| `command` | Starts the installed OpenWiki CLI in MCP mode with its OpenCode host integration. |
+| `cwd: "."` | Starts the process from the OpenCode project location. The lookup separately resolves the Git top-level and passes it to both tools. |
+
+This tells OpenCode to launch the local OpenWiki MCP process from the project directory. Check
+the connection with `opencode mcp list` from a terminal at the Git root. If `openwiki` is not
+connected, confirm that its executable is on the `PATH` seen by OpenCode and that you opened the
+intended repository. A connected server confirms the connection, not that the wiki has already
+been built.
+
+### Step A3 — See how OpenCode uses wiki evidence
+
+For example, during the booking interview you can ask OpenCode to check whether the project wiki
+already documents cancellation rules before it asks you to define them. When
+`/gather-requirements` or `/spec-brainstorm` needs that evidence, it delegates to
+`knowledge-searcher`. The subagent calls `openwiki_search` and then `openwiki_read` for relevant
+sections, using the same Git root in both calls. It returns exact section references and available
+provenance to the parent command, which can cite them and ask you to confirm the requirement.
+The subagent
+reports no relevant match separately from configuration, access, search, or read failure. Only
+evidence-dependent work pauses. It does not choose a workspace, use workspace-qualified results,
+or fall back to legacy retrieval or wiki files. The caller's target does not establish server-side
+search isolation. SDD does not transfer sources, generate or update the wiki, or publish it.
+
+**Try it in a read-only interview turn.** After `/gather-requirements` opens the interview, you
+can say:
+
+```text
+Before asking me to define cancellation rules, check whether the project wiki already documents
+them. If you find a rule, cite the exact page and section and ask me whether it applies to this
+booking page. If you find no match or the lookup fails, say which happened. Do not write files yet.
+```
+
+**Check the result:** a useful answer cites a real `page#section` and asks you to confirm the
+rule. In the subagent trace, look for a search followed by a read of the relevant result. If
+there is no match, there is nothing to cite. If reading fails, ask for the failing stage; don't
+treat a search preview as verified evidence. Work that does not depend on the missing evidence
+can continue.
+
+Existing legacy pages and indexes are left in place but are not used by the SDD wiki lookup.
+
+---
+
+## Track B — Run the SDD workflow
+
+Suppose you want to build a booking page. Follow this walkthrough in a separate Git project
+that has the framework's OpenCode configuration and commands available, not in this framework
+checkout. Keep the booking project's requirements, specs, and roadmap in that project.
+
+Start by explaining the product, not by asking
+OpenCode to write code. The interview produces requirements; the next command turns them into
+technical specifications. The roadmap then determines which specification to implement.
+
+### Step 1 — Gather the requirements
+
+If you already have an approved Markdown requirements file under `docs/input/`, skip to Step 2
+and pass that file instead. If you only have an idea, enter this in the OpenCode prompt:
+
+```text
+/gather-requirements Build a booking page where customers can choose an available time
+```
+
+Answer the interview questions. The command summarizes what it heard and waits for your approval
+before writing `docs/input/functional-requirements.md`.
+
+For example, you might confirm that customers choose from available time slots and receive a
+confirmation after booking. If the cancellation policy is undecided, keep it as an open question
+instead of letting the interview invent one. At this stage, describe **what** the user should be
+able to do, not which database or API should implement it.
+
+**Check:** the Markdown file exists and reflects your decisions. Resolve any open question that
+would change what should be built.
+
+### Step 2 — Draft the technical specs
+
+Pass the requirements file to the next command:
+
+```text
+/spec-brainstorm docs/input/functional-requirements.md
+```
+
+Review the proposed feature breakdown. After approval, the command writes technical specs under
+`docs/specs/` and adds new roadmap entries if the constitution already exists.
+
+For the booking example, review whether the spec says what happens when two customers try to
+reserve the last available slot. If the requirements do not settle that behavior, answer the
+design question before approving the spec. The filename in Step 4 is illustrative: use the path
+the command actually produces.
+
+**Check:** each proposed feature has a spec with acceptance criteria you can verify.
+
+### Step 3 — Initialize the project roadmap
+
+If `docs/specs/constitution.md` does not exist yet, enter:
+
+```text
+/init-new-project .
+```
+
+Review and approve the constitution and the update to `AGENTS.md`. If the constitution already
+exists, skip initialization and use its roadmap.
+
+**Check:** `docs/specs/constitution.md` links to the booking spec from an unchecked roadmap entry.
+
+### Step 4 — Produce and validate the deliverables
+
+Use the exact path in the booking project's roadmap entry.
+For example, if the generated file is `docs/specs/01-booking-page.spec.md`, enter:
+
+```text
+/SDD-implement docs/specs/01-booking-page.spec.md
+```
+
+Use `/SDD-implement 1` only if the booking spec is the first unchecked item in that project's
+roadmap. On the framework's own roadmap, `1` would select pending framework work instead.
+Review the plan under `docs/plan/` before
+implementation begins. The Conductor produces and validates the deliverables required by the
+spec, then checks the item off only after the publication gate clears.
+
+| Phase | What to review |
+|---|---|
+| **Plan** | Confirm which files will change, what will stay untouched, and how each acceptance criterion will be tested. For the booking example, make sure the plan covers the slot-conflict behavior agreed in the spec. |
+| **Produce** | Compare the deliverables with the approved scope. Depending on the spec, they may be code, tests, configuration, or documentation. |
+| **Validate** | Review results against the acceptance criteria. A test skipped or blocked by the environment is not a pass. |
+| **Publish** | Review the validated delivery and its approval gate. Only then should the roadmap entry change from `[ ]` to `[x]`. Do not assume a Git push happened just because the item was closed locally. |
+
+**Check:** the deliverables match the spec and have validation evidence. The roadmap entry should
+still be unchecked if validation or publication is pending.
+
+### Follow-up fixes with Micro-Spec
+
+If the booking confirmation needs clearer wording, enter:
+
+```text
+/micro-spec Fix the booking confirmation wording
+```
+
+After approval, it produces a patch spec
+and a new unchecked roadmap entry. To implement that patch next, pass the exact spec path
+returned by `/micro-spec` to `/SDD-implement` rather than assuming it is the first unchecked item.
+The patch spec records what happens now, what should happen instead, exactly what may change,
+and how to verify the fix. For the wording example, the check could be that a successful booking
+shows the approved message without changing booking behavior.
 
 | Command | Input | Output |
 |---|---|---|
@@ -60,7 +394,7 @@ flowchart LR
 | `/micro-spec <description>` | a bug / a small change | `docs/specs/patch-<slug>.spec.md` + one roadmap item |
 
 `/SDD-implement` is the **Conductor**: it runs as the primary agent, orchestrates, and delegates only
-the structure-governance checkpoint to `@sdd-governor`. `/micro-spec` delegates authoring to
+specialist checkpoints, including structure governance. `/micro-spec` delegates authoring to
 `@micro-spec-author` and loads the `sdd-guardrail` skill, which rejects changes requested in chat
 outside a command and routes them here.
 
@@ -85,27 +419,10 @@ That setting is independent of the OpenCode conversational model.
 - **Corporate-template document generation engine** (`document-generator`, OOXML manipulation).
   `sdd-governor` validates any artifact against the *declared structure* of its spec, template or
   convention, with no template-cloning engine.
-- **GitHub Actions CI** (`knowledge-lint.yml`). Here the immutability of `raw/` is guaranteed **only**
-  by the `permission.edit` block in `opencode.json` (`raw/** → deny`), not by a CI pipeline; the
-  portable `scripts/source_watch.py` script nevertheless remains available as a deterministic
-  pre-flight check of source changes.
-
-## 6b. OpenWiki evidence lookup in OpenCode
-
-Install OpenWiki locally before using the SDD wiki lookup. The project registers `openwiki mcp
---host opencode` in `opencode.json` with the project as its working directory. Start OpenCode at
-the repository's Git top-level; the lookup sends that same root to search and read. The operator
-makes the project sources available to OpenWiki and starts generation or updates directly in
-OpenWiki. SDD does not transfer sources, generate or update the wiki, or publish it.
-
-When `/gather-requirements` or `/spec-brainstorm` needs wiki evidence, `@knowledge-searcher` reads
-relevant sections through MCP and returns exact section references and available provenance. It
-reports no relevant match separately from configuration, access, search, or read failure. Only
-evidence-dependent work pauses. It does not choose a workspace, use workspace-qualified results,
-or fall back to legacy retrieval or wiki files. The caller's target does not establish server-side
-search isolation; that verification is outside feature `01`.
-
-Existing legacy pages and indexes are left in place but are not used by the SDD wiki lookup.
+- **GitHub Actions CI** (`knowledge-lint.yml`). `AGENTS.md` treats `raw/` as immutable, and
+  `opencode.json` declares an `edit` rule for `raw/**` with effect `deny` in its `permissions`
+  array. This declaration alone does not demonstrate enforcement by the effective runtime rules.
+  The standalone `scripts/source_watch.py` remains available for checking source changes.
 
 ### Standalone GraphRAG retrieval and SDD analysis
 
@@ -123,10 +440,38 @@ python3 -m unittest discover -s tests -v
 ```
 
 SDD analysis reads only selected documents and explicit references, without modifying the roadmap.
-Without a constitution it answers `not_initialized`. Contracts, rebuild, legacy migration, fallbacks,
-reference syntax and limits: [GraphRAG and traceability](docs/graphrag.md).
+Without its configured prerequisites it answers `not_initialized`. Use `--help` on the standalone
+scripts for their options and input paths.
 
 ## 7. Validation
+
+### Final checklist
+
+**Setup**
+
+- [ ] Git and OpenCode are available, and OpenCode is running at the intended project's Git root.
+- [ ] A working session model is selected in OpenCode.
+
+**Track A — OpenWiki, if needed**
+
+- [ ] OpenWiki is on the terminal's `PATH`, and the operator has initialized or updated the wiki.
+- [ ] `opencode mcp list` shows OpenWiki connected; an evidence-dependent command can cite a section when a relevant match exists.
+
+**Track B — SDD**
+
+- [ ] The approved Markdown requirements are in `docs/input/`.
+- [ ] Technical specs are approved and the intended spec is linked from the project's roadmap.
+- [ ] The implementation plan is approved, the deliverables are validated, and the roadmap item is checked only after publication.
+
+### Troubleshooting
+
+| Symptom | What to check next |
+|---|---|
+| OpenCode cannot respond | Check the selected model with `/models` and the provider connection with `/connect` when applicable. |
+| OpenWiki is not connected | Check the executable is on `PATH`, the project is open at its Git root, and `opencode.json` contains the local MCP registration. Run `opencode mcp list` again. |
+| The server connects but no evidence is found | Confirm the wiki exists and covers the topic. Ask the operator to update it in OpenWiki if the sources changed. A successful search with no match is not a connection failure. |
+| `/SDD-implement 1` selects the wrong work | Check which project's roadmap is open. Pass the exact linked spec path instead of a number. |
+| The roadmap item is still unchecked | Check plan approval, validation, and publication in order. A produced artifact alone does not close the item. |
 
 A repeatable checklist over the scaffold. **V-01 is blocking**: until it returns 0, the scaffold is not
 considered complete.
@@ -140,8 +485,8 @@ considered complete.
 | V-03 | No hard dependency on Claude-only tooling | search for `docs/blueprint`, `document-generator`, `graphify`, `okf`, `.claude/`, `.github/workflows` in `.opencode/**` and `AGENTS.md` | no match as an **operational dependency** (plain mentions in §6 do not count) |
 | V-04 | Every command resolves its agents | for every `@<agent>` cited in the commands, check `.opencode/agents/<agent>.md` | all present |
 | V-05 | Discovery by role | `SDD-implement.md` names no asset by filename outside the Phase 0 scan | no hardcoded asset filename |
-| V-06 | `AGENTS.md` complete | presence of the 7 sections (What this project is, Conductor, discovery-by-role, roadmap-as-truth, `raw/` immutability, Language, Capability Registry) | all present |
-| V-07 | Capability Registry aligned | the registry in `AGENTS.md` lists 6 agents + 5 commands + 1 skill by role | counts and roles correct |
+| V-06 | `AGENTS.md` complete | locate the constitution and registry references, Conductor and discovery-by-role rules, roadmap state, `raw/` policy, and language guidance | all required guidance is present, regardless of heading names |
+| V-07 | Capability Registry aligned | follow the registry link in `AGENTS.md` and compare against `.opencode/` metadata | paths and roles match |
 | V-08 | Templates byte-identical | `diff` of `docs/templates/template.spec.md` and `template.constitution.md` vs the reference repository | identical |
 | V-09 | Model-independent configuration | inspect `opencode.json` and command/agent frontmatter | no provider/model override; source protection and instructions retained |
 | V-10 | Directory skeleton | existence of `docs/{input,specs,plan,templates}`, `.opencode/{agents,commands,skills}` | all present |
@@ -169,7 +514,7 @@ the fallback is documented.
 
 | # | Open question | Adopted default | Fallback |
 |---|---|---|---|
-| 2 | Does `permission.edit` support per-path globs (`raw/**` deny)? | the shape `{ "raw/**": "deny", "*": "allow" }` in `opencode.json` | any equivalent shape that makes `raw/**` non-writable |
+| 2 | Do the effective OpenCode edit rules deny writes to `raw/**`? | `opencode.json` declares `{ "action": "edit", "resource": "raw/**", "effect": "deny" }` in `permissions` | inspect rule ordering and overrides before relying on enforcement; never test writes against real sources |
 | 3 | Can `micro-spec-author` restrict `edit` to `docs/specs/patch-*.spec.md` + `constitution.md`? | constraint declared in the frontmatter | textual constraint only, in the agent body (as in the reference repository) |
 | 4 | Does the runtime expose asset frontmatter to `/SDD-implement` Phase 0? | direct scan of `.opencode/**` | the **Capability Registry** section in `AGENTS.md` (by role) |
 | 5 | Is `argument-hint` a valid field in command frontmatter? | kept (harmless if ignored) | only `description` remains |
