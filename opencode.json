@@ -8,6 +8,11 @@
   ],
   "mcp": {
     "servers": {
+      "openwiki": {
+        "type": "local",
+        "command": ["openwiki", "mcp", "--host", "opencode"],
+        "cwd": "."
+      },
       "tavily": {
         "type": "local",
         "command": [

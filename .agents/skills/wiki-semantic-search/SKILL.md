@@ -1,6 +1,6 @@
 ---
 name: wiki-semantic-search
-description: "Build and query index/index.json, the vector (semantic) chunk index over graphify-out/wiki/. Use when a command or agent needs to check whether the project's knowledge base already covers a topic before asking the user or inventing an answer. Triggers: \"search the wiki\", \"check the knowledge base\", \"rebuild the index\", \"does the KB know about X\"."
+description: "Maintain or query a standalone semantic index over an independently supplied Markdown bundle. Not an SDD wiki lookup or fallback. Does not generate or update wiki pages."
 ---
 
 # Wiki Semantic Search
@@ -9,8 +9,8 @@ Natively builds and queries the **semantic (vector) index** at `index/index.json
 `semantic_index` in `knowledge-config.json`). Both halves run as local Python scripts: embeddings
 are computed in-process by a local model — no query-time network call, no external indexing tool.
 
-**This skill is the single source of rules for this domain.** The `knowledge-searcher` subagent
-and any command that queries the knowledge base delegate to it and must not restate these rules.
+This skill applies only to standalone index diagnostics and maintenance. SDD wiki consultation
+uses the configured OpenWiki MCP binding and does not fall back to this skill.
 
 ## Why vector, not lexical
 
@@ -107,9 +107,8 @@ The default `"standard"` strategy leaves results unchanged.
 
 ## Boundaries
 
-- **Does not duplicate `second-brain-keeper`.** That agent owns extraction, graph, and OKF bundle
-  generation (phases 1–5 of `/generate-llm-wiki`). This skill only builds/queries the *search*
-  index on top of the bundle it produces: `second-brain-keeper` runs first, then `build_index.py`.
+- **Does not generate or update a wiki.** The operator supplies an existing bundle independently.
+  This skill only builds or queries its search index.
 - **Does not touch `graphify-out/graph.json` or `graphify query`** — that is the structural graph
   layer, a different tool for a different kind of question. This skill answers "does the wiki
   already say something about X", not "what depends on Y".

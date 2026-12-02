@@ -77,10 +77,8 @@ Choose the conversational model inside OpenCode. No project command or agent pin
 model. Changing the session model requires no repository edits. Reopen OpenCode after changing
 agent or command definitions so previously loaded overrides are not retained.
 
-The knowledge pipeline has separate configurable dependencies: the Graphify extraction backend
-must be selected explicitly in `knowledge-config.json`, and the embedding model must match the
-semantic index. Neither setting selects the OpenCode conversational model. Rebuild the index when
-changing its embedding model.
+Standalone semantic diagnostics require the configured embedding model to match the supplied index.
+That setting is independent of the OpenCode conversational model.
 
 ## 6. What is NOT carried over from the reference repository
 
@@ -92,45 +90,27 @@ changing its embedding model.
   portable `scripts/source_watch.py` script nevertheless remains available as a deterministic
   pre-flight check of source changes.
 
-## 6b. Knowledge pipeline (graph-first)
+## 6b. OpenWiki evidence lookup in OpenCode
 
-Turns the source roots (`raw/`, `docs/specs/`) into a knowledge graph and then into an artifact that is
-at once an Obsidian vault and an **OKF v0.1** bundle.
+Install OpenWiki locally before using the SDD wiki lookup. The project registers `openwiki mcp
+--host opencode` in `opencode.json` with the project as its working directory. Start OpenCode at
+the repository's Git top-level; the lookup sends that same root to search and read. The operator
+makes the project sources available to OpenWiki and starts generation or updates directly in
+OpenWiki. SDD does not transfer sources, generate or update the wiki, or publish it.
 
-**Prerequisite:** `graphify` on the PATH — `uv tool install graphifyy` (graphify **0.9.25**). It is a
-deliberate external dependency (constitution §principle 8).
+When `/gather-requirements` or `/spec-brainstorm` needs wiki evidence, `@knowledge-searcher` reads
+relevant sections through MCP and returns exact section references and available provenance. It
+reports no relevant match separately from configuration, access, search, or read failure. Only
+evidence-dependent work pauses. It does not choose a workspace, use workspace-qualified results,
+or fall back to legacy retrieval or wiki files. The caller's target does not establish server-side
+search isolation; that verification is outside feature `01`.
 
-```
-raw/ + docs/specs/  →  graphify-out/graph.json  →  graphify-out/wiki/  →  index/index.json
-```
+Existing legacy pages and indexes are left in place but are not used by the SDD wiki lookup.
 
-| Command | What it does |
-|---|---|
-| `/generate-llm-wiki [update\|check\|all\|okf\|validate\|query "<q>"\|report]` | Phase 0 (change detection via `scripts/source_watch.py`) on the primary agent; phases 1–5 (extract+merge+cluster → Obsidian export → OKF conversion → deepen → conformance gate) in `@second-brain-keeper` |
-| `/publish-llm-wiki <name>` | commits `graphify-out/` + `index/` to the `<name>_llm_wiki` branch and pushes |
+### Standalone GraphRAG retrieval and SDD analysis
 
-- **Cross-root unification:** Phase 1 no longer pastes separate graphs with `merge-graphs` (which
-  prefixes ids per root): it merges the graphs by **unprefixed `id`** — the same concept in `raw/` and
-  `docs/specs/` → a single note. Pure concepts get **deterministic ids** (label slug: lowercase,
-  spaces → hyphens, no prefix). If a code root (`manifest.json`) is configured, it is extracted
-  **first** (AST pass) and documents reuse the real ids through the id-map. After the merge a
-  **health check** (`diagnose_extraction`) requires `dangling_endpoint_edges: 0` and
-  `missing_endpoint_edges: 0`, otherwise the run stops and the offending root is re-extracted.
-- All paths and levers live in **`knowledge-config.json`** at the root — never hard-code them.
-- **`raw/`** is the **immutable** source root (also denied by `opencode.json` `permission.edit`); a new
-  version of a source is a new file, never an overwrite.
-- The OKF gate is `bash .opencode/skills/okf-open-knowledge-format/scripts/validate.sh graphify-out/wiki`
-  (`okflint` is not required). `/publish-llm-wiki` stops if the gate does not exit 0.
-- Once the pipeline has run, `@knowledge-searcher` queries a real `index/index.json` instead of
-  returning `NO_INDEX`.
-- **Open technical question:** `extraction_backend` in `knowledge-config.json` is
-  `OTQ-resolve-with-opencode` — in the reference repository it was `claude-cli`; choose the backend
-  that `graphify extract --help` lists for this environment at the first run. Until then extraction
-  fails with a clear message.
-
-### GraphRAG retrieval and SDD analysis
-
-Retrieval now combines the existing semantic index with a versioned LPG sidecar, explicit mappings,
+These standalone diagnostics are not an SDD wiki lookup or fallback. GraphRAG combines the
+existing semantic index with a versioned LPG sidecar, explicit mappings,
 bounded typed traversal and cited passages. A shared hash manifest replaces the timestamp-based
 freshness check. The original Graphify JSON is left unchanged; a legacy import without provenance does
 not automatically enable relational expansion.

@@ -1,46 +1,15 @@
 {
-  "$comment": "Single source of configuration for the graph-first knowledge pipeline (raw + docs/specs -> Graphify -> Obsidian -> OKF). The .opencode/commands wiki commands (/generate-llm-wiki, /publish-llm-wiki), the second-brain-keeper agent and scripts/source_watch.py all read from here. To port this system to another repository, change these values only. There is no CI in this project — the OKF gate is validate.sh, run before /publish-llm-wiki.",
+  "$comment": "Paths and settings for standalone source monitoring, graph and index diagnostics, and SDD traceability. Not used to configure OpenWiki MCP or its wiki lifecycle.",
 
   "source_roots": ["raw", "docs/specs"],
   "immutable_roots": ["raw"],
 
   "graph_out": "graphify-out",
   "graph_json": "graphify-out/graph.json",
-  "stage_dir": "graphify-out/stage",
   "source_manifest": "graphify-out/.source-manifest.json",
-  "pipeline_state": "graphify-out/.pipeline_state.json",
 
   "bundle_root": "graphify-out/wiki",
 
-  "document_conversion": {
-    "enabled": true,
-    "source_root": "raw",
-    "out_dir": "graphify-out/derived",
-    "cli": ".opencode/skills/document-to-markdown/scripts/convert_documents.py",
-    "stage_slug": "raw-converted",
-    "stage_label": "raw (converted documents)"
-  },
-  "$comment_document_conversion": "Binary documents under source_root are converted to Markdown at out_dir/<root-slug> and extracted as an extra Graphify root staged at <stage_dir>/<stage_slug>. Conversion runs only in /generate-llm-wiki modes update and all. Per-file failures are non-blocking (CLI exit 1); CLI exit 2 (config/unsafe path/lock) is fatal. stage_slug must differ from every source-root staging slug.",
-
-  "okf_version": "0.1",
-  "reserved_files": ["index.md", "log.md"],
-  "recommended_frontmatter": ["type", "title", "description", "tags", "timestamp", "resource"],
-  "recommended_types": [
-    "Component", "Module", "Service", "API Endpoint", "Data Model",
-    "Process", "Integration", "Technology", "Architecture",
-    "Decision", "Reference", "Playbook", "Community Overview"
-  ],
-
-  "extraction_mode": "standard",
-  "$comment_extraction_mode": "\"standard\" = graphify default semantic extraction (no --mode flag; graphify 0.9.71 offers only --mode deep). \"deep\" = aggressive INFERRED-edge extraction: more LLM tokens. Token-saving default: standard.",
-  "extraction_backend": "OTQ-resolve-with-opencode",
-  "$comment_extraction_backend": "Operator-configured Graphify backend. Before extraction, select a supported backend from graphify extract --help and configure its credentials outside tracked files. This setting is independent of the OpenCode session model; do not infer or force a provider.",
-  "okf_enrichment": true,
-  "deepen": true,
-  "deepen_scope": 20,
-  "$comment_deepen_scope": "Integer N = deepen only the top N hubs (graphify god-nodes --top N); \"all\" rewrites every concept note each cycle (most LLM tokens). Token-saving default: 20.",
-
-  "okf_validate_script": ".opencode/skills/okf-open-knowledge-format/scripts/validate.sh",
   "semantic_index": "index/index.json",
 
   "embedding": {
@@ -70,14 +39,6 @@
     "enabled": true,
     "path": "logs/search-log.jsonl"
   },
-  "publication": {
-    "remote": "origin",
-    "branch_pattern": "{name}_llm_wiki",
-    "paths": ["graphify-out", "index"],
-    "exclude": ["graphify-out/derived"]
-  },
-  "$comment_publication_exclude": "Repo-relative path prefixes that /publish-llm-wiki removes from the git index after staging. Prefixes, not globs. Derived extraction input is regenerable and must not be published.",
-
   "source_ignored_files": [".gitkeep", ".gitignore", ".DS_Store", "Thumbs.db"],
   "lpg_json": "graphify-out/lpg.json",
   "build_manifest": "graphify-out/build-manifest.json",
